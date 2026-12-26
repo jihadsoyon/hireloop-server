@@ -17,12 +17,15 @@ async function run() {
         const database = client.db('hireloop-db');
         const jobsCollection = database.collection('jobs');
 
-        app.post('/jobs', async (req, res) => {
+        app.post('/api/jobs', async (req, res) => {
             const job = req.body;
             const result = await jobsCollection.insertOne(job) 
             res.send(result)
 
         })
+
+
+        
 
 
 
