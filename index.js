@@ -16,6 +16,7 @@ async function run() {
         await client.connect();
         const database = client.db('hireloop-db');
         const jobsCollection = database.collection('jobs');
+        const companiesCollection = database.collection('companies');
 
         app.post('/api/jobs', async (req, res) => {
             const job = req.body;
@@ -32,13 +33,31 @@ async function run() {
             if (req.query.status) {
                 query.status = req.query.status
             }
-            const cursor = await jobsCollection.find().toArray();
+            const cursor = await jobsCollection.find(query).toArray();
             res.send(cursor)
 
         })
 
 
+        app.post('/api/companies', async (req, res) => {
+            try {
+                if (!companiesCollection) {
+                    return res.status(503).json({ error: 'Database not connected' });
+                }
 
+                const company = {
+                    ...req.body,
+                    status: 'pending',
+                    createdAt: new Date(),
+                };
+
+                const result = await companiesCollection.insertOne(company);
+                res.status(201).json(result);
+            } catch (err) {
+                console.error(err);
+                res.status(500).json({ error: 'Failed to create company' });
+            }
+        });
 
 
 
