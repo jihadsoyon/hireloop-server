@@ -19,13 +19,26 @@ async function run() {
 
         app.post('/api/jobs', async (req, res) => {
             const job = req.body;
-            const result = await jobsCollection.insertOne(job) 
+            const result = await jobsCollection.insertOne(job)
             res.send(result)
 
         })
 
+        app.get('/api/jobs', async (req, res) => {
+            const query = {};
+            if (req.query.companyId) {
+                query.companyId = req.query.companyId;
+            }
+            if (req.query.status) {
+                query.status = req.query.status
+            }
+            const cursor = await jobsCollection.find().toArray();
+            res.send(cursor)
 
-        
+        })
+
+
+
 
 
 
