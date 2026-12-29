@@ -17,11 +17,16 @@ async function run() {
         const database = client.db('hireloop-db');
         const jobsCollection = database.collection('jobs');
         const companiesCollection = database.collection('companies');
+        const applicationCollection = database.collection('application')
 
-        //company api
+        //job api
         app.post('/api/jobs', async (req, res) => {
             const job = req.body;
-            const result = await jobsCollection.insertOne(job)
+            const newJob = {
+                ...job,
+                createdAt: new Date()
+            }
+            const result = await jobsCollection.insertOne(newJob)
             res.send(result)
 
         })
@@ -38,6 +43,31 @@ async function run() {
             res.send(cursor)
 
         })
+
+        app.get('/api/jobs/:id', async (req, res) => {
+            try {
+                const { id } = req.params;
+
+                if (!ObjectId.isValid(id)) {
+                    return res.status(400).json({ error: 'Invalid job id' });
+                }
+
+                const job = await jobsCollection.findOne({ _id: new ObjectId(id) });
+
+                if (!job) {
+                    return res.status(404).json({ error: 'Job not found' });
+                }
+
+                res.json(job);
+            } catch (err) {
+                console.error(err);
+                res.status(500).json({ error: 'Failed to fetch job' });
+            }
+        });
+
+
+
+
 
         // company api
         app.post('/api/companies', async (req, res) => {
@@ -64,6 +94,11 @@ async function run() {
             }
         });
 
+        app.get('/api/companies', async (req, res) => {
+            const cursor = companiesCollection.find();
+            const result = await cursor.toArray();
+            res.send(result);
+        })
 
         app.patch('/api/companies/:id', async (req, res) => {
             try {
@@ -107,19 +142,17 @@ async function run() {
             try {
                 const { recruiterId } = req.query;
 
-                // recruiterId na thakle kono company return korbe na
                 if (!recruiterId) {
                     return res.json(null);
                 }
 
                 const result = await companiesCollection.findOne({ recruiterId });
-                res.json(result); // company na thakle null
+                res.json(result ?? null); // company na thakle null, {} na
             } catch (err) {
                 console.error(err);
                 res.status(500).json({ error: 'Failed to fetch company' });
             }
         });
-
 
 
 
