@@ -1,5 +1,5 @@
 
-const { MongoClient } = require('mongodb');
+const { MongoClient, ObjectId } = require('mongodb');
 require('dotenv').config()
 const express = require('express');
 const cors = require('cors');
@@ -18,6 +18,7 @@ async function run() {
         const jobsCollection = database.collection('jobs');
         const companiesCollection = database.collection('companies');
 
+        //company api
         app.post('/api/jobs', async (req, res) => {
             const job = req.body;
             const result = await jobsCollection.insertOne(job)
@@ -38,11 +39,15 @@ async function run() {
 
         })
 
-
+        // company api
         app.post('/api/companies', async (req, res) => {
             try {
                 if (!companiesCollection) {
                     return res.status(503).json({ error: 'Database not connected' });
+                }
+
+                if (!req.body.recruiterId) {
+                    return res.status(400).json({ error: 'recruiterId is required' });
                 }
 
                 const company = {
@@ -60,7 +65,60 @@ async function run() {
         });
 
 
+        app.patch('/api/companies/:id', async (req, res) => {
+            try {
+                const { id } = req.params;
 
+                if (!ObjectId.isValid(id)) {
+                    return res.status(400).json({ error: 'Invalid company id' });
+                }
+
+                // status ar recruiterId ei route theke change hobe na
+                const { name, industry, website, location, employees, description, logo } = req.body;
+
+                const result = await companiesCollection.updateOne(
+                    { _id: new ObjectId(id) },
+                    {
+                        $set: {
+                            name,
+                            industry,
+                            website,
+                            location,
+                            employees,
+                            description,
+                            logo,
+                            updatedAt: new Date(),
+                        },
+                    }
+                );
+
+                if (result.matchedCount === 0) {
+                    return res.status(404).json({ error: 'Company not found' });
+                }
+
+                res.json(result);
+            } catch (err) {
+                console.error(err);
+                res.status(500).json({ error: 'Failed to update company' });
+            }
+        });
+
+        app.get('/api/my/companies', async (req, res) => {
+            try {
+                const { recruiterId } = req.query;
+
+                // recruiterId na thakle kono company return korbe na
+                if (!recruiterId) {
+                    return res.json(null);
+                }
+
+                const result = await companiesCollection.findOne({ recruiterId });
+                res.json(result); // company na thakle null
+            } catch (err) {
+                console.error(err);
+                res.status(500).json({ error: 'Failed to fetch company' });
+            }
+        });
 
 
 
