@@ -16,8 +16,11 @@ async function run() {
         await client.connect();
         const database = client.db('hireloop-db');
         const jobsCollection = database.collection('jobs');
+        const userCollections = database.collection('user')
         const companiesCollection = database.collection('companies');
-        const applicationCollection = database.collection('application')
+        const applicationCollection = database.collection('application');
+        const plansCollection = database.collection('plans');
+        const subscriptionCollection = database.collection('subscription');
 
         //job api
         app.post('/api/jobs', async (req, res) => {
@@ -66,7 +69,7 @@ async function run() {
         });
 
         //application api
-        app.post('/api/applications', async(req, res)=> {
+        app.post('/api/applications', async (req, res) => {
             const application = req.body;
             const newApplication = {
                 ...application,
@@ -74,6 +77,22 @@ async function run() {
             }
             const result = await applicationCollection.insertOne(newApplication);
             res.send(result);
+        })
+
+        app.get('/api/applications', async (req, res) => {
+            const query = {};
+            if (req.query.applicantId) {
+                query.applicantId = req.query.applicantId;
+            }
+
+            if (req.query.jobId) {
+                query.jobId = req.query.jobId;
+            }
+
+            const cursor = applicationCollection.find(query);
+            const result = await cursor.toArray();
+            res.send(result);
+
         })
 
 
@@ -165,6 +184,48 @@ async function run() {
 
 
 
+        //plans api
+        app.get('/api/plans', async (req, res) => {
+            try {
+                const { plan_id } = req.query;
+
+                if (!plan_id) {
+                    return res.status(400).json({ error: 'plan_id is required' });
+                }
+
+                // DB te field name planID
+                const plan = await plansCollection.findOne({ planID: plan_id });
+
+                if (!plan) {
+                    return res.status(404).json({ error: 'Plan not found' });
+                }
+
+                res.json(plan);
+            } catch (err) {
+                console.error(err);
+                res.status(500).json({ error: 'Failed to fetch plan' });
+            }
+        });
+
+
+        app.post('/api/subscription', async(req, res) => {
+            const data = req.body;
+            const subsInfo = {
+                ...data,
+                createdAt: new Date()
+            }
+            const result = await subscriptionCollection.insertOne(subsInfo);
+            
+            const filter = {email: data?.email};
+            const updatedDocument = {
+                $set: {
+                    plan: data.planId,
+                }
+            }
+            const updatedResult = await userCollections.updateOne(filter, updatedDocument)
+            res.send(updatedResult);
+
+        })
 
 
         console.log("You successfully connected to MongoDB!");
