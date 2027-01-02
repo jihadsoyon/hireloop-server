@@ -65,7 +65,16 @@ async function run() {
             }
         });
 
-
+        //application api
+        app.post('/api/applications', async(req, res)=> {
+            const application = req.body;
+            const newApplication = {
+                ...application,
+                createdAt: new Date()
+            }
+            const result = await applicationCollection.insertOne(newApplication);
+            res.send(result);
+        })
 
 
 
